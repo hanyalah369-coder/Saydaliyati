@@ -1,8 +1,13 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:intl/intl.dart';
 import 'db.dart';
 import 'scanner_page.dart';
+
+const _secureStore = FlutterSecureStorage();
+const _brandGreen = Color(0xFF17483D);
+const _brandMint = Color(0xFFE8F3EF);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,21 +18,171 @@ void main() async {
 class SaydaliyatiApp extends StatelessWidget {
   const SaydaliyatiApp({super.key});
   @override
-  Widget build(BuildContext context) {
-    const green = Color(0xFF17483D);
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'صيدليتي',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: green),
-        scaffoldBackgroundColor: const Color(0xFFF7F9F8),
-        appBarTheme: const AppBarTheme(backgroundColor: green, foregroundColor: Colors.white),
-        inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
-      ),
-      home: const HomePage(),
-    );
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'صيدليتي',
+    theme: ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(seedColor: _brandGreen),
+      scaffoldBackgroundColor: const Color(0xFFF5F8F6),
+      appBarTheme: const AppBarTheme(backgroundColor: _brandGreen, foregroundColor: Colors.white),
+      inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
+    ),
+    home: const WelcomePage(),
+  );
+}
+
+class WelcomePage extends StatelessWidget {
+  const WelcomePage({super.key});
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: ui.TextDirection.rtl,
+    child: Scaffold(
+      body: Stack(children: [
+        Positioned(top: -95, left: -65, child: Container(width: 250, height: 250, decoration: const BoxDecoration(color: _brandMint, shape: BoxShape.circle))),
+        Positioned(bottom: -100, right: -70, child: Container(width: 270, height: 270, decoration: const BoxDecoration(color: _brandMint, shape: BoxShape.circle))),
+        SafeArea(child: Center(child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Container(
+              width: 112, height: 112,
+              decoration: BoxDecoration(color: _brandGreen, borderRadius: BorderRadius.circular(32), boxShadow: [BoxShadow(color: _brandGreen.withOpacity(.18), blurRadius: 25, offset: const Offset(0, 12))]),
+              child: const Icon(Icons.medical_services_rounded, color: Colors.white, size: 62),
+            ),
+            const SizedBox(height: 22),
+            const Text('صيدليتي', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: _brandGreen)),
+            const SizedBox(height: 8),
+            const Text('إدارة صيدليتك… بثقة واحتراف', style: TextStyle(fontSize: 16, color: Color(0xFF61746C))),
+            const SizedBox(height: 30),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: const Color(0xFFE1EBE5))),
+              child: const Column(children: [
+                Icon(Icons.local_pharmacy_rounded, color: _brandGreen, size: 34),
+                SizedBox(height: 12),
+                Text('كل تفاصيل صيدليتك في مكان واحد', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('المخزون • المبيعات • متابعة التشغيل', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF718078), height: 1.6)),
+              ]),
+            ),
+            const SizedBox(height: 28),
+            SizedBox(width: double.infinity, height: 56, child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: _brandGreen, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage())),
+              icon: const Icon(Icons.lock_outline),
+              label: const Text('دخول الإدارة', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            )),
+            const SizedBox(height: 14),
+            const Text('منطقة الإدارة محمية بتسجيل الدخول', style: TextStyle(color: Color(0xFF718078), fontSize: 12)),
+          ]),
+        ))),
+      ]),
+    ),
+  );
+}
+
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final username = TextEditingController();
+  final password = TextEditingController();
+  final confirm = TextEditingController();
+  bool setup = false;
+  bool loading = true;
+  bool obscure = true;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAccount();
   }
+
+  Future<void> _checkAccount() async {
+    final saved = await _secureStore.read(key: 'owner_username');
+    if (!mounted) return;
+    setState(() { setup = saved == null; loading = false; });
+  }
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    final u = username.text.trim();
+    final p = password.text;
+    if (u.isEmpty || p.isEmpty) {
+      setState(() => error = 'اكتب اسم المستخدم وكلمة المرور');
+      return;
+    }
+    if (setup) {
+      if (p.length < 8) {
+        setState(() => error = 'كلمة المرور لازم تكون 8 أحرف أو أرقام على الأقل');
+        return;
+      }
+      if (p != confirm.text) {
+        setState(() => error = 'تأكيد كلمة المرور غير مطابق');
+        return;
+      }
+      await _secureStore.write(key: 'owner_username', value: u);
+      await _secureStore.write(key: 'owner_password', value: p);
+    } else {
+      final savedUser = await _secureStore.read(key: 'owner_username');
+      final savedPass = await _secureStore.read(key: 'owner_password');
+      if (u != savedUser || p != savedPass) {
+        setState(() => error = 'اسم المستخدم أو كلمة المرور غير صحيحة');
+        return;
+      }
+    }
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const HomePage()), (_) => false);
+  }
+
+  @override
+  void dispose() {
+    username.dispose();
+    password.dispose();
+    confirm.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: ui.TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(title: Text(setup ? 'إنشاء حساب المدير' : 'تسجيل الدخول')),
+      body: loading ? const Center(child: CircularProgressIndicator()) : Center(child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(children: [
+          Container(width: 76, height: 76, decoration: BoxDecoration(color: _brandMint, borderRadius: BorderRadius.circular(24)), child: const Icon(Icons.admin_panel_settings_rounded, color: _brandGreen, size: 42)),
+          const SizedBox(height: 18),
+          Text(setup ? 'أهلاً بك… لنجهز حساب المدير' : 'مرحباً بعودتك', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(setup ? 'أنشئ بيانات الدخول الخاصة بمدير الصيدلية. ستحتاجها في كل مرة تفتح فيها الإدارة.' : 'سجّل الدخول لفتح لوحة إدارة الصيدلية.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF718078), height: 1.5)),
+          const SizedBox(height: 26),
+          TextField(controller: username, textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'اسم المستخدم', prefixIcon: Icon(Icons.person_outline))),
+          const SizedBox(height: 14),
+          TextField(controller: password, obscureText: obscure, textInputAction: setup ? TextInputAction.next : TextInputAction.done, onSubmitted: (_) { if (!setup) _submit(); }, decoration: InputDecoration(labelText: 'كلمة المرور', prefixIcon: const Icon(Icons.lock_outline), suffixIcon: IconButton(onPressed: () => setState(() => obscure = !obscure), icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined)))),
+          if (setup) ...[
+            const SizedBox(height: 14),
+            TextField(controller: confirm, obscureText: obscure, textInputAction: TextInputAction.done, onSubmitted: (_) => _submit(), decoration: const InputDecoration(labelText: 'تأكيد كلمة المرور', prefixIcon: Icon(Icons.verified_user_outlined))),
+          ],
+          if (error != null) ...[
+            const SizedBox(height: 14),
+            Container(width: double.infinity, padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFFFEEEE), borderRadius: BorderRadius.circular(12)), child: Text(error!, style: const TextStyle(color: Colors.red))),
+          ],
+          const SizedBox(height: 22),
+          SizedBox(width: double.infinity, height: 54, child: FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _brandGreen, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            onPressed: _submit,
+            child: Text(setup ? 'حفظ الحساب والدخول' : 'دخول آمن', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          )),
+          if (setup) const Padding(padding: EdgeInsets.only(top: 14), child: Text('احتفظ بكلمة المرور؛ الحساب المحلي الحالي خاص بهذا الجهاز.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Color(0xFF718078)))),
+        ])),
+      )),
+    ),
+  );
 }
 
 class HomePage extends StatefulWidget {
@@ -40,12 +195,14 @@ class _HomePageState extends State<HomePage> {
   int tab = 0;
   final pages = const [DashboardPage(), ProductsPage(), SalesPage(), TasksPage()];
   final titles = const ['الرئيسية', 'المخزون', 'المبيعات', 'المهام'];
+  void _logout() => Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const WelcomePage()), (_) => false);
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: ui.TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(title: Text('صيدليتي • ${titles[tab]}'), actions: [
-        IconButton(tooltip: 'تحديث', onPressed: () => setState(() {}), icon: const Icon(Icons.refresh))
+        IconButton(tooltip: 'تحديث', onPressed: () => setState(() {}), icon: const Icon(Icons.refresh)),
+        IconButton(tooltip: 'تسجيل الخروج', onPressed: _logout, icon: const Icon(Icons.lock_outline)),
       ]),
       body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: NavigationBar(

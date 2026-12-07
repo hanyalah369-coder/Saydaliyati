@@ -40,8 +40,8 @@ class _HomePageState extends State<HomePage> {
   final pages = const [DashboardPage(), ProductsPage(), SalesPage(), TasksPage()];
   final titles = const ['الرئيسية', 'المخزون', 'المبيعات', 'المهام'];
   @override
-  Widget build(BuildContext context) => 
-    textDirection: ui.TextDirection.rtl,
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(title: Text('صيدليتي • ${titles[tab]}'), actions: [
         IconButton(tooltip: 'تحديث', onPressed: () => setState(() {}), icon: const Icon(Icons.refresh))
@@ -126,7 +126,7 @@ class _ProductsPageState extends State<ProductsPage> {
     final cost = TextEditingController(text: '0');
     final min = TextEditingController(text: '5');
     final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: TextDirection.rtl,
       child: AlertDialog(title: const Text('إضافة صنف'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الصنف *')),
         const SizedBox(height: 8), TextField(controller: code, decoration: const InputDecoration(labelText: 'الباركود')),

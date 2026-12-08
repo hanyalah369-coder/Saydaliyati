@@ -317,7 +317,7 @@ class _ProductsPageState extends State<ProductsPage> {
       ]),
     )));
     if (ok == true && name.text.trim().isNotEmpty) {
-      final factor = (int.tryParse(conversion.text) ?? 1).clamp(1, 1000000);
+      final factor = (int.tryParse(conversion.text) ?? 1).clamp(1, 1000000).toInt();
       final totalSmallUnits = (int.tryParse(largeQty.text) ?? 0) * factor + (int.tryParse(smallQty.text) ?? 0);
       await PharmacyDb.instance.addProduct(name: name.text.trim(), barcode: code.text.trim(), qty: totalSmallUnits,
         cost: double.tryParse(cost.text) ?? 0, discountPercent: double.tryParse(discount.text) ?? 0,

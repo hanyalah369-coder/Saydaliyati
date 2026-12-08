@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:intl/intl.dart';
 import 'db.dart';
 import 'scanner_page.dart';
+import 'attendance_page.dart';
 
 const _secureStore = FlutterSecureStorage();
 const _brandGreen = Color(0xFF17483D);
@@ -199,8 +200,8 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int tab = 0;
-  final pages = const [DashboardPage(), ProductsPage(), SalesPage(), TasksPage()];
-  final titles = const ['الرئيسية', 'المخزون', 'المبيعات', 'المهام'];
+  final pages = const [DashboardPage(), ProductsPage(), SalesPage(), AttendancePage(), TasksPage()];
+  final titles = const ['الرئيسية', 'المخزون', 'المبيعات', 'الفريق', 'المهام'];
   void _logout() => Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const WelcomePage()), (_) => false);
   @override
   Widget build(BuildContext context) => Directionality(
@@ -218,6 +219,7 @@ class _HomePageState extends State<HomePage> {
           NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'الرئيسية'),
           NavigationDestination(icon: Icon(Icons.inventory_2_outlined), label: 'المخزون'),
           NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'المبيعات'),
+          NavigationDestination(icon: Icon(Icons.groups_outlined), label: 'الفريق'),
           NavigationDestination(icon: Icon(Icons.checklist), label: 'المهام'),
         ],
       ),
@@ -289,23 +291,38 @@ class _ProductsPageState extends State<ProductsPage> {
     final price = TextEditingController(text: '0');
     final cost = TextEditingController(text: '0');
     final min = TextEditingController(text: '5');
-    final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(
+    final discount = TextEditingController(text: '0');
+    final largeQty = TextEditingController(text: '0');
+    final smallQty = TextEditingController(text: '0');
+    final conversion = TextEditingController(text: '1');
+    String largeUnit = 'علبة'; String smallUnit = 'قرص';
+    const units = ['علبة','شريط','أمبول','فيال','نقط','قرص','زجاجة'];
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder:(ctx,refresh) => Directionality(
       textDirection: ui.TextDirection.rtl,
       child: AlertDialog(title: const Text('إضافة صنف'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الصنف *')),
         const SizedBox(height: 8), TextField(controller: code, decoration: const InputDecoration(labelText: 'الباركود')),
-        const SizedBox(height: 8), TextField(controller: qty, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الكمية')),
-        const SizedBox(height: 8), TextField(controller: cost, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'تكلفة الشراء')),
-        const SizedBox(height: 8), TextField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'سعر البيع')),
-        const SizedBox(height: 8), TextField(controller: min, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'حد التنبيه')),
+        const SizedBox(height: 8), DropdownButtonFormField<String>(value:largeUnit,decoration:const InputDecoration(labelText:'الوحدة الكبرى'),items:units.map((u)=>DropdownMenuItem(value:u,child:Text(u))).toList(),onChanged:(v)=>refresh(()=>largeUnit=v??'علبة')),
+        const SizedBox(height: 8), DropdownButtonFormField<String>(value:smallUnit,decoration:const InputDecoration(labelText:'الوحدة الصغرى'),items:units.map((u)=>DropdownMenuItem(value:u,child:Text(u))).toList(),onChanged:(v)=>refresh(()=>smallUnit=v??'قرص')),
+        const SizedBox(height: 8), TextField(controller: conversion, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'عدد الوحدات الصغرى داخل $largeUnit')),
+        const SizedBox(height: 8), TextField(controller: largeQty, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'عدد $largeUnit')),
+        const SizedBox(height: 8), TextField(controller: smallQty, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'عدد $smallUnit الإضافية')),
+        const SizedBox(height: 8), TextField(controller: cost, keyboardType: const TextInputType.numberWithOptions(decimal:true), decoration: InputDecoration(labelText: 'سعر شراء $largeUnit قبل الخصم')),
+        const SizedBox(height: 8), TextField(controller: discount, keyboardType: const TextInputType.numberWithOptions(decimal:true), decoration: const InputDecoration(labelText: 'خصم الشراء %')),
+        const SizedBox(height: 8), TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal:true), decoration: InputDecoration(labelText: 'سعر بيع $smallUnit')),
+        const SizedBox(height: 8), TextField(controller: min, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'حد التنبيه بـ $smallUnit')),
       ])), actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
       ]),
-    ));
+    )));
     if (ok == true && name.text.trim().isNotEmpty) {
-      await PharmacyDb.instance.addProduct(name: name.text.trim(), barcode: code.text.trim(), qty: int.tryParse(qty.text) ?? 0,
-        cost: double.tryParse(cost.text) ?? 0, price: double.tryParse(price.text) ?? 0, minQty: int.tryParse(min.text) ?? 5);
+      final factor = (int.tryParse(conversion.text) ?? 1).clamp(1, 1000000);
+      final totalSmallUnits = (int.tryParse(largeQty.text) ?? 0) * factor + (int.tryParse(smallQty.text) ?? 0);
+      await PharmacyDb.instance.addProduct(name: name.text.trim(), barcode: code.text.trim(), qty: totalSmallUnits,
+        cost: double.tryParse(cost.text) ?? 0, discountPercent: double.tryParse(discount.text) ?? 0,
+        largeUnit: largeUnit, smallUnit: smallUnit, unitsPerLarge: factor,
+        price: double.tryParse(price.text) ?? 0, minQty: int.tryParse(min.text) ?? 5);
       if (mounted) setState(() {});
     }
   }
@@ -330,7 +347,7 @@ class _ProductsPageState extends State<ProductsPage> {
             final low = (p['quantity'] as int) <= (p['min_quantity'] as int);
             return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), child: ListTile(
               title: Text('${p['name']}'),
-              subtitle: Text('الكمية: ${p['quantity']} • البيع: ${p['sale_price']} ج.م\nالباركود: ${p['barcode'] ?? '-'}'),
+              subtitle: Text('المخزون: ${p['quantity']} ${p['small_unit']} • البيع: ${p['sale_price']} ج.م\nشراء بعد الخصم: ${p['cost_price']} ج.م / ${p['large_unit']} • خصم ${p['purchase_discount_percent']}%\nالباركود: ${p['barcode'] ?? '-'}'),
               isThreeLine: true,
               trailing: Icon(low ? Icons.warning_amber : Icons.check_circle_outline, color: low ? Colors.orange : Colors.green),
             ));

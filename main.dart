@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'db.dart';
 import 'scanner_page.dart';
 import 'attendance_page.dart';
+import 'shift_page.dart';
 
 const _secureStore = FlutterSecureStorage();
 const _brandGreen = Color(0xFF17483D);
@@ -200,8 +201,8 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int tab = 0;
-  final pages = const [DashboardPage(), ProductsPage(), SalesPage(), AttendancePage(), TasksPage()];
-  final titles = const ['الرئيسية', 'المخزون', 'المبيعات', 'الفريق', 'المهام'];
+  final pages = const [DashboardPage(), ProductsPage(), SalesPage(), AttendancePage(), ShiftPage(), TasksPage()];
+  final titles = const ['الرئيسية', 'المخزون', 'المبيعات', 'الفريق', 'الشيفتات والحسابات', 'المهام'];
   void _logout() => Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const WelcomePage()), (_) => false);
   @override
   Widget build(BuildContext context) => Directionality(
@@ -220,6 +221,7 @@ class _HomePageState extends State<HomePage> {
           NavigationDestination(icon: Icon(Icons.inventory_2_outlined), label: 'المخزون'),
           NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'المبيعات'),
           NavigationDestination(icon: Icon(Icons.groups_outlined), label: 'الفريق'),
+          NavigationDestination(icon: Icon(Icons.swap_horiz_rounded), label: 'الشيفتات'),
           NavigationDestination(icon: Icon(Icons.checklist), label: 'المهام'),
         ],
       ),

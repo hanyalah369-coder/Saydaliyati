@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'db.dart';
 import 'scanner_page.dart';
 import 'attendance_page.dart';
@@ -13,6 +14,7 @@ const _brandMint = Color(0xFFE8F3EF);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('ar');
   await PharmacyDb.instance.database;
   runApp(const SaydaliyatiApp());
 }
